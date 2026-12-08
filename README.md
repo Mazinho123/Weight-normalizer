@@ -1,8 +1,10 @@
 # wt — Local Weight Tool
 
-A Python CLI tool that takes local model weights (raw SafeTensors, zipped archives, or existing GGUF), auto-converts them to the optimal quantized GGUF for your hardware via Docker, and serves them — fully offline.
+Build and serve quantized GGUF models locally, or book a shared worker and download only the finished model.
 
 ## Overview
+
+**Shared remote builds.** Book a temporary S3 workspace, submit a public Hugging Face model and download the finished GGUF. One operator runs the worker for a team. Members can disconnect while it builds and reuse staged weights for another quantization. A Docker demo exercises the full workflow with an S3 emulator. [Try the demo or deploy a worker](deploy/WORKSPACES.md)
 
 ```
 User provides weights (.safetensors folder, .zip, .tar.gz, .gguf)
@@ -29,7 +31,7 @@ User provides weights (.safetensors folder, .zip, .tar.gz, .gguf)
 - **Auto-detect hardware**: NVIDIA, AMD, Apple Silicon, and CPU-only support
 - **Smart quantization**: Automatically selects the best quant level for your GPU VRAM
 - **Resume builds**: Interrupted builds resume where they left off
-- **Fully offline**: Zero network calls after initial Docker image pull
+- **Offline local builds**: Use local weights after the initial Docker image pull
 - **OpenAI-compatible API**: Serve any GGUF with a standard chat completions API
 
 ## Tech Stack
@@ -57,7 +59,7 @@ User provides weights (.safetensors folder, .zip, .tar.gz, .gguf)
 
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/Mazinho123/Weight-normalizer.git weight-tool
 cd weight-tool
 
 # Install in development mode
@@ -87,6 +89,9 @@ wt install  # (Or "python -m wt install" on Windows)
 | `wt info <path>` | Quick peek at weights + hardware summary |
 | `wt plan <path>` | Detailed build plan with time/disk estimates |
 | `wt build <path> [-o dir]` | Full pipeline: extract → convert → quantize |
+| `wt workspace create` / `release` | Book or release a temporary remote workspace |
+| `wt build hf://OWNER/MODEL --workspace ID --quant Q4_K_M` | Queue a build on the operator's worker |
+| `wt status ID` / `wt fetch ID --job JOB` | Inspect remote builds or download a verified GGUF |
 | `wt serve <path.gguf>` | Serve a GGUF with OpenAI-compatible API on `:8080` |
 | `wt stop` | Stop the running server |
 | `wt list` | Show previously built models in cache |
@@ -143,7 +148,7 @@ wt build ./my-model-weights/ -o ./output/
 
 ## Environment Variables
 
-No environment variables are required. All configuration is derived from:
+Remote members set `WT_REMOTE_URL` and `WT_REMOTE_TOKEN`. Local builds derive configuration from:
 
 1. **Local hardware** (GPU, RAM, disk — auto-detected)
 2. **Model weights** (format, architecture, size — auto-detected)

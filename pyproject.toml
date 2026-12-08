@@ -30,6 +30,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+operator = [
+    "boto3>=1.35",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "huggingface-hub>=0.25",
+    "requests>=2.32",
+    "filelock>=3.13",
+]
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
