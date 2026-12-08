@@ -23,6 +23,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from wt import __version__
+from wt.remote import client as remote
 
 app = typer.Typer(
     name="wt",
@@ -32,6 +33,9 @@ app = typer.Typer(
     rich_markup_mode="rich",
 )
 console = Console()
+app.add_typer(remote.workspace_app, name="workspace")
+app.command("status")(remote.status)
+app.command("fetch")(remote.fetch)
 
 
 def _version_callback(value: bool) -> None:
@@ -229,22 +233,34 @@ def plan(
 
 @app.command()
 def build(
-    path: Path = typer.Argument(..., help="Path to model weights (directory, archive, or .gguf)."),
+    path: str = typer.Argument(..., help="Local model path or hf://OWNER/MODEL for a remote build."),
     output: Optional[Path] = typer.Option(  # noqa: UP007
         None,
         "-o",
         "--output",
         help="Output directory for the quantized GGUF. Defaults to workspace.",
     ),
+    workspace: Optional[str] = typer.Option(None, help="Remote workspace ID."),
+    quant: Optional[str] = typer.Option(None, help="Remote quantization, e.g. Q4_K_M."),
+    revision: Optional[str] = typer.Option(None, help="Remote Hub commit, tag or branch."),
+    estimate_only: bool = typer.Option(False, "--estimate-only", help="Preview remote build resource estimates."),
 ) -> None:
     """Full pipeline: extract -> analyze -> plan -> convert -> quantize -> output.
 
     Supports resume: if interrupted, run the same command to continue.
     """
+    if workspace:
+        if output:
+            raise typer.BadParameter("Use wt fetch to choose a local destination for a remote build.")
+        remote.remote_build(path, workspace, quant, revision or "main", estimate_only)
+        return
+    if path.startswith("hf://") or quant or revision or estimate_only:
+        raise typer.BadParameter("Remote builds require --workspace.")
+
     from wt.converter.pipeline import Pipeline
 
     try:
-        pipeline = Pipeline(path)
+        pipeline = Pipeline(Path(path))
         result = pipeline.run(output_dir=output)
     except FileNotFoundError as e:
         console.print(f"[bold red]Error:[/] {e}")

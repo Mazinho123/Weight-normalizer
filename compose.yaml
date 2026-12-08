@@ -1,0 +1,28 @@
+services:
+  workspace:
+    build:
+      context: .
+      dockerfile: deploy/workspace.Dockerfile
+      args:
+        - LLAMA_IMAGE
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WT_PORT:-8090}:8090"
+    volumes:
+      - workspace-data:/data
+    environment:
+      WT_BUCKET: ${WT_BUCKET:?Set the private workspace bucket name}
+      WT_MEMBER_TOKENS: ${WT_MEMBER_TOKENS:?Set member tokens as a JSON object}
+      WT_MAX_WORKSPACES: ${WT_MAX_WORKSPACES:-8}
+      WT_MAX_STORAGE_GIB: ${WT_MAX_STORAGE_GIB:-32}
+      WT_MAX_HOURS: ${WT_MAX_HOURS:-48}
+      WT_MAX_JOB_SECONDS: ${WT_MAX_JOB_SECONDS:-3600}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID:
+      AWS_SECRET_ACCESS_KEY:
+      AWS_SESSION_TOKEN:
+      AWS_ENDPOINT_URL_S3:
+volumes:
+  workspace-data:
+
